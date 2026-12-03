@@ -19,7 +19,7 @@ import {
   duenoDeSesion,
   protegerClave,
 } from '../../../lib/seguridad';
-import { idsQueSortearon, MAXIMO, MINIMO, sortearPara } from '../../../lib/sorteo';
+import { idsQueSortearon, MAXIMO, MINIMO, resultadosDelSorteo, sortearPara } from '../../../lib/sorteo';
 
 export const dynamic = 'force-dynamic';
 
@@ -149,6 +149,24 @@ export async function POST(request) {
         throw new ErrorDeLista('Clave de organizador incorrecta.', 401);
       }
       return responder(datos, duenoDeSesion(datos, sesion));
+    }
+
+    if (cuerpo.tipo === 'verResultados') {
+      let auth;
+      let resultados = [];
+      // Un intento con clave errada se guarda, para que funcione el bloqueo.
+      const datos = await cambiarLista((actuales) => {
+        auth = verificarClaveOrganizador(actuales, cuerpo.clave);
+        if (auth.ok) resultados = resultadosDelSorteo(actuales);
+        return actuales;
+      });
+      if (auth.bloqueado) {
+        throw new ErrorDeLista('Demasiados intentos. Espera 15 minutos y vuelve a probar.', 429);
+      }
+      if (!auth.ok) {
+        throw new ErrorDeLista('Clave de organizador incorrecta.', 401);
+      }
+      return responder(datos, duenoDeSesion(datos, sesion), undefined, { resultados });
     }
 
     if (cuerpo.tipo === 'sortear') {
