@@ -1258,3 +1258,24 @@ li>.formulario {
 .etiqueta[aria-pressed='true'] .estado-sorteo {
   color: #fff;
 }
+
+
+.resultados-sorteo {
+  display: grid;
+  gap: 10px;
+}
+
+.resultados-sorteo ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.resultados-sorteo li {
+  padding: 8px 12px;
+  background: var(--fondo);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
