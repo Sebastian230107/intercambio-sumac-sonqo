@@ -220,6 +220,22 @@ export default function Inicio() {
     }
   }
 
+  // Los resultados se devuelven al panel y no se guardan en el estado de la página.
+  async function verResultadosOrganizador({ clave }) {
+    cambios.current++;
+    try {
+      const datos = await pedir({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tipo: 'verResultados', clave }),
+      });
+      aplicarRespuesta(datos);
+      return datos.resultados;
+    } finally {
+      cambios.current++;
+    }
+  }
+
   const plazoCerrado = Boolean(fechaLimite && restanteMs !== null && restanteMs <= 0);
   const yo = participantes?.find((p) => p.id === yoId);
   const elegido = participantes?.find((p) => p.id === elegidoId) ?? yo ?? participantes?.[0];
@@ -384,6 +400,7 @@ export default function Inicio() {
             onGuardar={guardarFechaOrganizador}
             participantes={participantes}
             onEliminar={eliminarCuentaOrganizador}
+            onVerResultados={verResultadosOrganizador}
           />
         </>
         )}
