@@ -24,6 +24,7 @@ export default function PanelOrganizador({
   onGuardar,
   participantes,
   onEliminar,
+  onVerResultados,
 }) {
   const dialogoRef = useRef(null);
   const [clave, setClave] = useState('');
@@ -36,6 +37,9 @@ export default function PanelOrganizador({
   const [confirmando, setConfirmando] = useState(false);
   const [errorEliminar, setErrorEliminar] = useState('');
   const [exito, setExito] = useState('');
+  const [claveResultados, setClaveResultados] = useState('');
+  const [resultados, setResultados] = useState(null);
+  const [errorResultados, setErrorResultados] = useState('');
   const cuenta = participantes.find((p) => p.id === cuentaId);
 
   const describir = (p) =>
@@ -53,6 +57,9 @@ export default function PanelOrganizador({
       setConfirmando(false);
       setErrorEliminar('');
       setExito('');
+      setClaveResultados('');
+      setResultados(null);
+      setErrorResultados('');
       dialogo.showModal();
     } else if (!abierto && dialogo.open) {
       dialogo.close();
@@ -69,6 +76,21 @@ export default function PanelOrganizador({
       onCerrar();
     } catch (e) {
       setError(e.message || 'No se pudo guardar la fecha límite.');
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function verResultados() {
+    if (ocupado) return;
+    setOcupado(true);
+    setErrorResultados('');
+    try {
+      setResultados(await onVerResultados({ clave: claveResultados }));
+      setClaveResultados('');
+    } catch (e) {
+      setResultados(null);
+      setErrorResultados(e.message || 'No se pudieron cargar los resultados.');
     } finally {
       setOcupado(false);
     }
@@ -247,6 +269,76 @@ export default function PanelOrganizador({
                 Eliminar cuenta
               </button>
             </div>
+          )}
+        </form>
+
+        <form
+          className="modal-clave modal-seccion"
+          onSubmit={(e) => {
+            e.preventDefault();
+            verResultados();
+          }}
+        >
+          <h3>Resultados del sorteo</h3>
+          <p>Solo tú puedes verlos con la clave del organizador. No se guardan en la página.</p>
+          {errorResultados && (
+            <div className="aviso" role="alert">
+              <span>{errorResultados}</span>
+            </div>
+          )}
+          {resultados ? (
+            <div className="resultados-sorteo">
+              <p>
+                <strong>
+                  Han sorteado {resultados.length} de {participantes.length}
+                </strong>
+              </p>
+              {resultados.length === 0 ? (
+                <p>Todavía nadie ha sorteado.</p>
+              ) : (
+                <ul>
+                  {resultados.map((r) => (
+                    <li key={r.de}>
+                      <span>{r.de}</span> <span aria-label="le tocó">→</span> <strong>{r.para}</strong>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {participantes.length > resultados.length && (
+                <p className="faltan-sortear">
+                  Falta sortear:{' '}
+                  {participantes
+                    .filter((p) => !resultados.some((r) => r.de === p.nombre))
+                    .map((p) => p.nombre)
+                    .join(', ')}
+                </p>
+              )}
+              <div className="botones">
+                <button type="button" className="boton secundario" onClick={() => setResultados(null)}>
+                  Ocultar resultados
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <label>
+                Clave del organizador
+                <input
+                  type="password"
+                  value={claveResultados}
+                  minLength={12}
+                  autoComplete="current-password"
+                  required
+                  disabled={ocupado}
+                  onChange={(e) => setClaveResultados(e.target.value)}
+                />
+              </label>
+              <div className="botones">
+                <button className="boton" disabled={ocupado}>
+                  {ocupado ? 'Cargando…' : 'Ver resultados'}
+                </button>
+              </div>
+            </>
           )}
         </form>
       </div>
