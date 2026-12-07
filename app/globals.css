@@ -1279,3 +1279,16 @@ li>.formulario {
   border-radius: 10px;
   overflow-wrap: anywhere;
 }
+
+
+.enlace-clave {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
