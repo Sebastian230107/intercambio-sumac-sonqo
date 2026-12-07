@@ -2,10 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import {
   aplicarAccion,
+  crearNuevaClave,
   eliminarCuentaDuplicada,
   ErrorDeLista,
   intentarIngreso,
   leerCredenciales,
+  permitirNuevaClave,
   registrarParticipante,
   verificarClaveParaSorteo,
 } from '../../../lib/acciones';
@@ -149,6 +151,34 @@ export async function POST(request) {
         throw new ErrorDeLista('Clave de organizador incorrecta.', 401);
       }
       return responder(datos, duenoDeSesion(datos, sesion));
+    }
+
+    if (cuerpo.tipo === 'permitirNuevaClave') {
+      let auth;
+      // Un intento con clave errada se guarda, para que funcione el bloqueo.
+      const datos = await cambiarLista((actuales) => {
+        auth = verificarClaveOrganizador(actuales, cuerpo.clave);
+        if (auth.ok) permitirNuevaClave(actuales, cuerpo.participanteId);
+        return actuales;
+      });
+      if (auth.bloqueado) {
+        throw new ErrorDeLista('Demasiados intentos. Espera 15 minutos y vuelve a probar.', 429);
+      }
+      if (!auth.ok) {
+        throw new ErrorDeLista('Clave de organizador incorrecta.', 401);
+      }
+      return responder(datos, duenoDeSesion(datos, sesion));
+    }
+
+    if (cuerpo.tipo === 'nuevaClave') {
+      const { nombre, clave } = leerCredenciales(cuerpo);
+      const protegida = protegerClave(clave);
+      let persona;
+      const datos = await cambiarLista((actuales) => {
+        persona = crearNuevaClave(actuales, nombre, protegida);
+        return actuales;
+      });
+      return responder(datos, persona, crearSesion(persona));
     }
 
     if (cuerpo.tipo === 'verResultados') {
