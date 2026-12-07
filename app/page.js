@@ -220,6 +220,20 @@ export default function Inicio() {
     }
   }
 
+  async function permitirNuevaClaveOrganizador({ clave, participanteId }) {
+    cambios.current++;
+    try {
+      const datos = await pedir({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tipo: 'permitirNuevaClave', clave, participanteId }),
+      });
+      aplicarRespuesta(datos);
+    } finally {
+      cambios.current++;
+    }
+  }
+
   // Los resultados se devuelven al panel y no se guardan en el estado de la página.
   async function verResultadosOrganizador({ clave }) {
     cambios.current++;
@@ -401,6 +415,7 @@ export default function Inicio() {
             participantes={participantes}
             onEliminar={eliminarCuentaOrganizador}
             onVerResultados={verResultadosOrganizador}
+            onPermitirClave={permitirNuevaClaveOrganizador}
           />
         </>
         )}
@@ -523,6 +538,7 @@ function Acceso({ ocupado, registroCerrado, onEnviar }) {
   }, [registroCerrado]);
 
   const esNuevo = !registroCerrado && tipo === 'registrar';
+  const olvido = tipo === 'nuevaClave';
 
   return (
     <div className="acceso">
@@ -557,21 +573,36 @@ function Acceso({ ocupado, registroCerrado, onEnviar }) {
           />
         </label>
         <label>
-          {esNuevo ? 'Crea una clave (mínimo 6 caracteres)' : 'Tu clave'}
+          {esNuevo ? 'Crea una clave (mínimo 6 caracteres)' : olvido ? 'Tu nueva clave (mínimo 6 caracteres)' : 'Tu clave'}
           <input
             type="password"
             value={clave}
             minLength={6}
             maxLength={64}
-            autoComplete={esNuevo ? 'new-password' : 'current-password'}
+            autoComplete={esNuevo || olvido ? 'new-password' : 'current-password'}
             required
             onChange={(e) => setClave(e.target.value)}
           />
         </label>
         <button className="boton" disabled={ocupado}>
-          {esNuevo ? 'Crear mi lista' : 'Entrar'}
+          {esNuevo ? 'Crear mi lista' : olvido ? 'Guardar mi nueva clave' : 'Entrar'}
         </button>
         {esNuevo && <p>Guarda tu clave: la necesitas para editar tu lista desde otro equipo.</p>}
+        {olvido && (
+          <p>
+            Primero pídele al organizador que active el cambio de tu clave. Después tienes 15 minutos
+            para crearla aquí. Tu lista y tu amig@ secret@ se conservan.
+          </p>
+        )}
+        {!esNuevo && (
+          <button
+            type="button"
+            className="enlace-clave"
+            onClick={() => setTipo(olvido ? 'entrar' : 'nuevaClave')}
+          >
+            {olvido ? 'Volver a entrar con mi clave' : 'Olvidé mi clave'}
+          </button>
+        )}
       </form>
     </div>
   );
