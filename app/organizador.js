@@ -25,6 +25,7 @@ export default function PanelOrganizador({
   participantes,
   onEliminar,
   onVerResultados,
+  onPermitirClave,
 }) {
   const dialogoRef = useRef(null);
   const [clave, setClave] = useState('');
@@ -37,6 +38,11 @@ export default function PanelOrganizador({
   const [confirmando, setConfirmando] = useState(false);
   const [errorEliminar, setErrorEliminar] = useState('');
   const [exito, setExito] = useState('');
+  const [permisoId, setPermisoId] = useState('');
+  const [clavePermiso, setClavePermiso] = useState('');
+  const [errorPermiso, setErrorPermiso] = useState('');
+  const [exitoPermiso, setExitoPermiso] = useState('');
+  const personaPermiso = participantes.find((p) => p.id === permisoId);
   const [claveResultados, setClaveResultados] = useState('');
   const [resultados, setResultados] = useState(null);
   const [errorResultados, setErrorResultados] = useState('');
@@ -60,6 +66,10 @@ export default function PanelOrganizador({
       setClaveResultados('');
       setResultados(null);
       setErrorResultados('');
+      setPermisoId('');
+      setClavePermiso('');
+      setErrorPermiso('');
+      setExitoPermiso('');
       dialogo.showModal();
     } else if (!abierto && dialogo.open) {
       dialogo.close();
@@ -76,6 +86,25 @@ export default function PanelOrganizador({
       onCerrar();
     } catch (e) {
       setError(e.message || 'No se pudo guardar la fecha límite.');
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function permitirClave() {
+    if (ocupado || !personaPermiso) return;
+    setOcupado(true);
+    setErrorPermiso('');
+    setExitoPermiso('');
+    try {
+      await onPermitirClave({ clave: clavePermiso, participanteId: personaPermiso.id });
+      setExitoPermiso(
+        `${personaPermiso.nombre} puede crear una clave nueva durante los próximos 15 minutos. Avísale que abra la página y pulse "Olvidé mi clave", debajo del botón Entrar.`,
+      );
+      setPermisoId('');
+      setClavePermiso('');
+    } catch (e) {
+      setErrorPermiso(e.message || 'No se pudo activar el cambio de clave.');
     } finally {
       setOcupado(false);
     }
@@ -270,6 +299,65 @@ export default function PanelOrganizador({
               </button>
             </div>
           )}
+        </form>
+
+        <form
+          className="modal-clave modal-seccion"
+          onSubmit={(e) => {
+            e.preventDefault();
+            permitirClave();
+          }}
+        >
+          <h3>Clave olvidada</h3>
+          <p>
+            Deja que una persona cree una clave nueva durante 15 minutos. Conserva su lista y su amig@
+            secret@. Actívalo cuando esté lista para hacerlo.
+          </p>
+          {errorPermiso && (
+            <div className="aviso" role="alert">
+              <span>{errorPermiso}</span>
+            </div>
+          )}
+          {exitoPermiso && (
+            <p className="modal-exito" role="status">
+              {exitoPermiso}
+            </p>
+          )}
+          <label>
+            Persona
+            <select
+              value={personaPermiso ? permisoId : ''}
+              required
+              disabled={ocupado}
+              onChange={(e) => setPermisoId(e.target.value)}
+            >
+              <option value="" disabled>
+                Elige una persona
+              </option>
+              {participantes.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Clave del organizador
+            <input
+              type="password"
+              value={clavePermiso}
+              minLength={12}
+              autoComplete="current-password"
+              required
+              disabled={ocupado}
+              onChange={(e) => setClavePermiso(e.target.value)}
+            />
+          </label>
+          <div className="botones">
+            <button className="boton" disabled={ocupado}>
+              {ocupado ? 'Activando…' : 'Permitir nueva clave'}
+            </button>
+          </div>
         </form>
 
         <form
